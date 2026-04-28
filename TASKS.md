@@ -12,12 +12,6 @@
 
 ### Todo
 
-- [ ] **[S1-002]** `Set up design system (CSS variables, global styles, typography)` · `size: S` · `~4h`
-  - **What**: Create a CSS design system with custom properties for the full colour palette (dark neutral grays for photo library, accent colour), spacing scale (4px base), typography scale (Inter or system-ui font). Create `src/styles/variables.css` (tokens), `src/styles/global.css` (resets, base styles, utility classes), `src/styles/components.css` (shared component styles). Import into `main.tsx`.
-  - **Files**: `src/styles/variables.css`, `src/styles/global.css`, `src/styles/components.css`
-  - **LLD ref**: User Frontend — Responsive layout (ARCHITECTURE.md §3.1)
-  - **Done when**: CSS variables defined for colours, spacing, and type scale; applying `var(--color-accent)` in a component reflects the correct colour; `body` uses the correct font; no unstyled text visible on page load
-  - **Depends on**: S1-001
 
 - [ ] **[S1-003]** `Build API client with JWT auto-attach and refresh interceptor` · `size: S` · `~4h`
   - **What**: Create `src/lib/apiClient.ts` as an `axios` (or `fetch`-based) wrapper. On every request, reads the current access token from memory/localStorage and attaches `Authorization: Bearer {token}`. On 401 response, automatically calls `POST /auth/refresh` using the httpOnly refresh cookie, stores the new access token, and retries the original request. If refresh also fails (401), calls `logout()` and redirects to `/login`. Also create `src/lib/authStore.ts` (Zustand or Context) to hold the in-memory access token.
@@ -52,6 +46,13 @@
 - [x] **[S1-001]** `Scaffold Vite + React + TypeScript project` · completed 2026-04-27
   - `package.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/vite-env.d.ts`, `src/index.css`, `src/test/setup.ts`
   - `npm run type-check` ✅ · `npm run lint` ✅ · `npm test -- --run` ✅ (0 tests, exit 0)
+
+- [x] **[S1-002]** `Set up design system (CSS variables, global styles, typography)` · completed 2026-04-27
+  - `src/styles/variables.css` — full token set: colours, spacing (4px base), type scale, radius, shadows, transitions, z-index, layout vars
+  - `src/styles/global.css` — box-sizing reset, body/typography baseline, focus rings, scrollbar, utility classes
+  - `src/styles/components.css` — buttons (primary/secondary/ghost/danger + size modifiers), inputs, cards, badges, divider, spinner, skeleton loader, alert strip, empty state
+  - `src/main.tsx` updated to import all three files
+  - `npm run type-check` ✅ · `npm run lint` ✅ · `npm test -- --run` ✅
 
 ---
 
