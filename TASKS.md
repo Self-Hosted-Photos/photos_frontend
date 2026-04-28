@@ -14,12 +14,6 @@
 
 
 
-- [ ] **[S1-004]** `Set up React Router + protected route guard + AuthContext` · `size: S` · `~4h`
-  - **What**: Install `react-router-dom v6`. Create `src/router/index.tsx` with routes: `/login`, `/register`, `/verify-email`, `/pending-approval`, `/library` (protected), `/albums` (protected), `/album/:id` (protected), `/share/:token` (public). Create `AuthContext` providing `user`, `login()`, `logout()`, `isLoading`. Create `ProtectedRoute` component that redirects to `/login` if unauthenticated, to `/pending-approval` if account is pending.
-  - **Files**: `src/router/index.tsx`, `src/contexts/AuthContext.tsx`, `src/router/ProtectedRoute.tsx`
-  - **LLD ref**: User Frontend — Authentication UI, routing (ARCHITECTURE.md §3.1)
-  - **Done when**: Visiting `/library` without auth redirects to `/login`; after login, redirects to `/library`; `AuthContext.user` contains decoded JWT claims; page refresh preserves auth state (re-validates token via `/auth/refresh`); pending user sees `/pending-approval` page
-  - **Depends on**: S1-001, S1-003
 
 - [ ] **[S1-005]** `Build Register and Login pages` · `size: M` · `~8h`
   - **What**: Implement Register and Login pages. `RegisterPage` has form fields: full name, email, confirm email, password, confirm password. On submit: `POST /auth/register` → show "check your email" confirmation. `LoginPage`: email + password → `POST /auth/login` → store access token → redirect to `/library`. Both forms: client-side validation (empty field, email format, password ≥ 8 chars, passwords-match), server error display (wrong password: "Invalid credentials", ACCOUNT_PENDING: redirect to pending page), loading state on submit button. Style with design system from S1-002.
@@ -40,6 +34,16 @@
 - [x] **[S1-001]** `Scaffold Vite + React + TypeScript project` · completed 2026-04-27
   - `package.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/vite-env.d.ts`, `src/index.css`, `src/test/setup.ts`
   - `npm run type-check` ✅ · `npm run lint` ✅ · `npm test -- --run` ✅ (0 tests, exit 0)
+
+- [x] **[S1-004]** `Set up React Router + protected route guard + AuthContext` · completed 2026-04-27
+  - `src/lib/jwt.ts` — `decodeJwtPayload()` (base64url decode, padding restore)
+  - `src/contexts/AuthContext.tsx` — `AuthProvider` (silent refresh on mount, login/logout), `useAuth` hook
+  - `src/router/ProtectedRoute.tsx` — spinner while loading; redirects to `/login` (unauthenticated) or `/pending-approval` (pending status)
+  - `src/router/index.tsx` — `AppRouter` with `BrowserRouter` + `AuthProvider`; 5 public routes + 3 protected under `ProtectedRoute`
+  - 8 placeholder pages created (LoginPage, RegisterPage, VerifyEmailPage, PendingApprovalPage, LibraryPage, AlbumsPage, AlbumDetailPage, PublicSharePage)
+  - `src/App.tsx` wired to `AppRouter`
+  - `src/router/__tests__/ProtectedRoute.test.tsx` — 5 tests; `src/contexts/__tests__/AuthContext.test.tsx` — 5 tests
+  - `type-check` ✅ · `lint` ✅ · `test --run` ✅ 17/17
 
 - [x] **[S1-003]** `Build API client with JWT auto-attach and refresh interceptor` · completed 2026-04-27
   - `src/lib/authStore.ts` — Zustand store: `accessToken`, `user` (AuthUser with `sub/email/role/status`), `setAuth`, `setAccessToken`, `clearAuth`
