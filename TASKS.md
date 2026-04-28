@@ -12,13 +12,6 @@
 
 ### Todo
 
-- [ ] **[S1-001]** `Scaffold Vite + React + TypeScript project` · `size: S` · `~4h`
-  - **What**: Initialise the frontend project with `npm create vite@latest . -- --template react-ts`. Configure `vite.config.ts` with dev proxy (`/api/v1` → `localhost:8000`) so no CORS issues in local dev. Set up `tsconfig.json` with strict mode. Install ESLint + Prettier + Vitest. Add `npm run type-check` (`tsc --noEmit`) and `npm run lint` scripts. Set up path aliases (`@/` → `src/`).
-  - **Files**: `package.json`, `vite.config.ts`, `tsconfig.json`, `eslint.config.js`, `src/main.tsx`, `src/App.tsx`
-  - **LLD ref**: User Frontend — React 18 + Vite + TypeScript (ARCHITECTURE.md §3.1)
-  - **Done when**: `npm run dev` serves app at `localhost:5173` with React logo; `npm run type-check` exits 0; `npm run lint` exits 0; `npm test` runs Vitest and reports 0 tests (no errors)
-  - **Depends on**: —
-
 - [ ] **[S1-002]** `Set up design system (CSS variables, global styles, typography)` · `size: S` · `~4h`
   - **What**: Create a CSS design system with custom properties for the full colour palette (dark neutral grays for photo library, accent colour), spacing scale (4px base), typography scale (Inter or system-ui font). Create `src/styles/variables.css` (tokens), `src/styles/global.css` (resets, base styles, utility classes), `src/styles/components.css` (shared component styles). Import into `main.tsx`.
   - **Files**: `src/styles/variables.css`, `src/styles/global.css`, `src/styles/components.css`
@@ -55,7 +48,10 @@
   - **Depends on**: S1-003, S1-004
 
 ### Done ✅
-<!-- Move completed tasks here with completion date -->
+
+- [x] **[S1-001]** `Scaffold Vite + React + TypeScript project` · completed 2026-04-27
+  - `package.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/vite-env.d.ts`, `src/index.css`, `src/test/setup.ts`
+  - `npm run type-check` ✅ · `npm run lint` ✅ · `npm test -- --run` ✅ (0 tests, exit 0)
 
 ---
 
