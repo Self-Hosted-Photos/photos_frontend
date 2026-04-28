@@ -13,12 +13,6 @@
 ### Todo
 
 
-- [ ] **[S1-003]** `Build API client with JWT auto-attach and refresh interceptor` · `size: S` · `~4h`
-  - **What**: Create `src/lib/apiClient.ts` as an `axios` (or `fetch`-based) wrapper. On every request, reads the current access token from memory/localStorage and attaches `Authorization: Bearer {token}`. On 401 response, automatically calls `POST /auth/refresh` using the httpOnly refresh cookie, stores the new access token, and retries the original request. If refresh also fails (401), calls `logout()` and redirects to `/login`. Also create `src/lib/authStore.ts` (Zustand or Context) to hold the in-memory access token.
-  - **Files**: `src/lib/apiClient.ts`, `src/lib/authStore.ts`
-  - **LLD ref**: JWT dual-token strategy (ADR-003), Auth flow (LLD.md §7)
-  - **Done when**: Vitest unit test: mock 401 response → interceptor calls `/auth/refresh` → retries with new token → original request resolves; mock refresh failure → `logout()` called; Bearer header present on all non-public requests
-  - **Depends on**: S1-001
 
 - [ ] **[S1-004]** `Set up React Router + protected route guard + AuthContext` · `size: S` · `~4h`
   - **What**: Install `react-router-dom v6`. Create `src/router/index.tsx` with routes: `/login`, `/register`, `/verify-email`, `/pending-approval`, `/library` (protected), `/albums` (protected), `/album/:id` (protected), `/share/:token` (public). Create `AuthContext` providing `user`, `login()`, `logout()`, `isLoading`. Create `ProtectedRoute` component that redirects to `/login` if unauthenticated, to `/pending-approval` if account is pending.
@@ -46,6 +40,12 @@
 - [x] **[S1-001]** `Scaffold Vite + React + TypeScript project` · completed 2026-04-27
   - `package.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/vite-env.d.ts`, `src/index.css`, `src/test/setup.ts`
   - `npm run type-check` ✅ · `npm run lint` ✅ · `npm test -- --run` ✅ (0 tests, exit 0)
+
+- [x] **[S1-003]** `Build API client with JWT auto-attach and refresh interceptor` · completed 2026-04-27
+  - `src/lib/authStore.ts` — Zustand store: `accessToken`, `user` (AuthUser with `sub/email/role/status`), `setAuth`, `setAccessToken`, `clearAuth`
+  - `src/lib/apiClient.ts` — axios instance (baseURL `/api/v1`, withCredentials); request interceptor adds Bearer token (skips /auth/refresh); 401 interceptor does refresh → retry with concurrent-request queue; `authCallbacks.onUnauthenticated` is overridable for router integration
+  - `src/lib/__tests__/apiClient.test.ts` — 7 tests: Bearer attached/absent, refresh skips token, 401→refresh→retry, refresh failure clears auth + calls onUnauthenticated, no infinite loop on /auth/refresh 401, concurrent 401s share one refresh
+  - `type-check` ✅ · `lint` ✅ · `test --run` ✅ 7/7
 
 - [x] **[S1-002]** `Set up design system (CSS variables, global styles, typography)` · completed 2026-04-27
   - `src/styles/variables.css` — full token set: colours, spacing (4px base), type scale, radius, shadows, transitions, z-index, layout vars
