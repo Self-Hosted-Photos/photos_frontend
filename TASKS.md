@@ -12,28 +12,28 @@
 
 ### Todo
 
-
-
-
-- [ ] **[S1-005]** `Build Register and Login pages` · `size: M` · `~8h`
-  - **What**: Implement Register and Login pages. `RegisterPage` has form fields: full name, email, confirm email, password, confirm password. On submit: `POST /auth/register` → show "check your email" confirmation. `LoginPage`: email + password → `POST /auth/login` → store access token → redirect to `/library`. Both forms: client-side validation (empty field, email format, password ≥ 8 chars, passwords-match), server error display (wrong password: "Invalid credentials", ACCOUNT_PENDING: redirect to pending page), loading state on submit button. Style with design system from S1-002.
-  - **Files**: `src/pages/RegisterPage.tsx`, `src/pages/LoginPage.tsx`, `src/components/auth/RegisterForm.tsx`, `src/components/auth/LoginForm.tsx`, `src/components/ui/Input.tsx`, `src/components/ui/Button.tsx`
-  - **LLD ref**: Auth Endpoints — register, login (LLD.md §5), ACCOUNT_PENDING error code (LLD.md §5)
-  - **Done when**: Register form submits and shows email confirmation message; Login form with correct credentials redirects to `/library`; incorrect password shows inline error; pending user redirected correctly; forms show loading spinner during API call; all UI IDs are unique (for browser testing)
-  - **Depends on**: S1-002, S1-003, S1-004
-
-- [ ] **[S1-006]** `Build Email verification and Pending approval pages` · `size: S` · `~4h`
-  - **What**: `VerifyEmailPage` extracts `token` from URL query params and on mount calls `GET /auth/verify-email?token={token}`. On success: show "Email verified! Awaiting admin approval." message. On error (invalid/expired token): show "Verification link is invalid or expired" with a "Resend verification email" button. `PendingApprovalPage` shows explanation that an admin will approve the account and provides a logout link.
-  - **Files**: `src/pages/VerifyEmailPage.tsx`, `src/pages/PendingApprovalPage.tsx`
-  - **LLD ref**: Auth Endpoints — verify-email, resend-verification (LLD.md §5)
-  - **Done when**: Visiting `/verify-email?token=valid_token` shows success message; visiting with invalid token shows error + resend button; resend button calls `POST /auth/resend-verification` and shows confirmation toast; pending approval page renders with logout link
-  - **Depends on**: S1-003, S1-004
-
 ### Done ✅
 
 - [x] **[S1-001]** `Scaffold Vite + React + TypeScript project` · completed 2026-04-27
   - `package.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/vite-env.d.ts`, `src/index.css`, `src/test/setup.ts`
   - `npm run type-check` ✅ · `npm run lint` ✅ · `npm test -- --run` ✅ (0 tests, exit 0)
+
+- [x] **[S1-006]** `Build Email verification and Pending approval pages` · completed 2026-04-27
+  - `src/pages/VerifyEmailPage.tsx` — reads `?token=` param; calls `GET /auth/verify-email` on mount; success/error states; resend button → `POST /auth/resend-verification`; loading, sent, and failed resend states
+  - `src/pages/PendingApprovalPage.tsx` — finalized with `data-testid` attributes and logout button
+  - `src/pages/__tests__/VerifyEmailPage.test.tsx` — 7 tests: loading spinner, valid token success, 400 error state, missing token, resend success, resend failure, resend button disabled while in-flight
+  - `src/pages/__tests__/PendingApprovalPage.test.tsx` — 3 tests: renders heading, renders sign-out button, logout() called on click
+  - `type-check` ✅ · `lint` ✅ · `test --run` ✅ 45/45
+
+- [x] **[S1-005]** `Build Register and Login pages` · completed 2026-04-27
+  - `src/components/ui/Button.tsx` — variant (primary/secondary/ghost/danger), size (sm/md/lg), isLoading, fullWidth props
+  - `src/components/ui/Input.tsx` — label, error, aria-describedby wiring
+  - `src/components/auth/RegisterForm.tsx` — 5-field form; client-side validation; 201 success state; 409 CONFLICT + 5xx error handling
+  - `src/components/auth/LoginForm.tsx` — email/password form; 200 → login() + navigate; 403 ACCOUNT_PENDING → /pending-approval; 401 inline error
+  - `src/pages/LoginPage.tsx`, `src/pages/RegisterPage.tsx` — card-layout wrappers
+  - `src/lib/apiClient.ts` — added `!accessToken` guard to 401 interceptor (prevents login-failure 401s from triggering a spurious refresh)
+  - Tests: `LoginForm.test.tsx` (8 tests), `RegisterForm.test.tsx` (10 tests)
+  - `type-check` ✅ · `lint` ✅ · `test --run` ✅ 35/35
 
 - [x] **[S1-004]** `Set up React Router + protected route guard + AuthContext` · completed 2026-04-27
   - `src/lib/jwt.ts` — `decodeJwtPayload()` (base64url decode, padding restore)

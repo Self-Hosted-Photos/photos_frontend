@@ -67,7 +67,10 @@ apiClient.interceptors.response.use(
     if (
       error.response?.status !== 401 ||
       original._retry ||
-      original.url === '/auth/refresh'
+      original.url === '/auth/refresh' ||
+      // If there is no stored token the 401 is not an expiry — it is a genuine
+      // auth failure (e.g. wrong login credentials). Do not attempt a refresh.
+      !useAuthStore.getState().accessToken
     ) {
       return Promise.reject(error)
     }

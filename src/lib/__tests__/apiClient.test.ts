@@ -91,6 +91,8 @@ describe('401 response interceptor', () => {
   })
 
   it('does not enter an infinite retry loop when /auth/refresh itself returns 401', async () => {
+    // Must have a stored token so the interceptor attempts a refresh
+    useAuthStore.getState().setAuth('expired-token', testUser)
     mock.onPost('/auth/refresh').reply(401)
     mock.onGet('/protected').reply(401)
 
