@@ -1,19 +1,17 @@
 name: CI — photos_frontend
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
 
 jobs:
   lint-typecheck-test:
-    name: Lint, Type-check & Test (Node ${{ matrix.node-version }})
+    name: frontend-ci
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        node-version: ["20"]
+        node-version: ['20']
 
     steps:
       # ── Checkout ─────────────────────────────────────────────────────────────
