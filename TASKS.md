@@ -12,46 +12,51 @@
 
 ### Todo
 
-- [ ] **[S1-002]** `Set up design system (CSS variables, global styles, typography)` · `size: S` · `~4h`
-  - **What**: Create a CSS design system with custom properties for the full colour palette (dark neutral grays for photo library, accent colour), spacing scale (4px base), typography scale (Inter or system-ui font). Create `src/styles/variables.css` (tokens), `src/styles/global.css` (resets, base styles, utility classes), `src/styles/components.css` (shared component styles). Import into `main.tsx`.
-  - **Files**: `src/styles/variables.css`, `src/styles/global.css`, `src/styles/components.css`
-  - **LLD ref**: User Frontend — Responsive layout (ARCHITECTURE.md §3.1)
-  - **Done when**: CSS variables defined for colours, spacing, and type scale; applying `var(--color-accent)` in a component reflects the correct colour; `body` uses the correct font; no unstyled text visible on page load
-  - **Depends on**: S1-001
-
-- [ ] **[S1-003]** `Build API client with JWT auto-attach and refresh interceptor` · `size: S` · `~4h`
-  - **What**: Create `src/lib/apiClient.ts` as an `axios` (or `fetch`-based) wrapper. On every request, reads the current access token from memory/localStorage and attaches `Authorization: Bearer {token}`. On 401 response, automatically calls `POST /auth/refresh` using the httpOnly refresh cookie, stores the new access token, and retries the original request. If refresh also fails (401), calls `logout()` and redirects to `/login`. Also create `src/lib/authStore.ts` (Zustand or Context) to hold the in-memory access token.
-  - **Files**: `src/lib/apiClient.ts`, `src/lib/authStore.ts`
-  - **LLD ref**: JWT dual-token strategy (ADR-003), Auth flow (LLD.md §7)
-  - **Done when**: Vitest unit test: mock 401 response → interceptor calls `/auth/refresh` → retries with new token → original request resolves; mock refresh failure → `logout()` called; Bearer header present on all non-public requests
-  - **Depends on**: S1-001
-
-- [ ] **[S1-004]** `Set up React Router + protected route guard + AuthContext` · `size: S` · `~4h`
-  - **What**: Install `react-router-dom v6`. Create `src/router/index.tsx` with routes: `/login`, `/register`, `/verify-email`, `/pending-approval`, `/library` (protected), `/albums` (protected), `/album/:id` (protected), `/share/:token` (public). Create `AuthContext` providing `user`, `login()`, `logout()`, `isLoading`. Create `ProtectedRoute` component that redirects to `/login` if unauthenticated, to `/pending-approval` if account is pending.
-  - **Files**: `src/router/index.tsx`, `src/contexts/AuthContext.tsx`, `src/router/ProtectedRoute.tsx`
-  - **LLD ref**: User Frontend — Authentication UI, routing (ARCHITECTURE.md §3.1)
-  - **Done when**: Visiting `/library` without auth redirects to `/login`; after login, redirects to `/library`; `AuthContext.user` contains decoded JWT claims; page refresh preserves auth state (re-validates token via `/auth/refresh`); pending user sees `/pending-approval` page
-  - **Depends on**: S1-001, S1-003
-
-- [ ] **[S1-005]** `Build Register and Login pages` · `size: M` · `~8h`
-  - **What**: Implement Register and Login pages. `RegisterPage` has form fields: full name, email, confirm email, password, confirm password. On submit: `POST /auth/register` → show "check your email" confirmation. `LoginPage`: email + password → `POST /auth/login` → store access token → redirect to `/library`. Both forms: client-side validation (empty field, email format, password ≥ 8 chars, passwords-match), server error display (wrong password: "Invalid credentials", ACCOUNT_PENDING: redirect to pending page), loading state on submit button. Style with design system from S1-002.
-  - **Files**: `src/pages/RegisterPage.tsx`, `src/pages/LoginPage.tsx`, `src/components/auth/RegisterForm.tsx`, `src/components/auth/LoginForm.tsx`, `src/components/ui/Input.tsx`, `src/components/ui/Button.tsx`
-  - **LLD ref**: Auth Endpoints — register, login (LLD.md §5), ACCOUNT_PENDING error code (LLD.md §5)
-  - **Done when**: Register form submits and shows email confirmation message; Login form with correct credentials redirects to `/library`; incorrect password shows inline error; pending user redirected correctly; forms show loading spinner during API call; all UI IDs are unique (for browser testing)
-  - **Depends on**: S1-002, S1-003, S1-004
-
-- [ ] **[S1-006]** `Build Email verification and Pending approval pages` · `size: S` · `~4h`
-  - **What**: `VerifyEmailPage` extracts `token` from URL query params and on mount calls `GET /auth/verify-email?token={token}`. On success: show "Email verified! Awaiting admin approval." message. On error (invalid/expired token): show "Verification link is invalid or expired" with a "Resend verification email" button. `PendingApprovalPage` shows explanation that an admin will approve the account and provides a logout link.
-  - **Files**: `src/pages/VerifyEmailPage.tsx`, `src/pages/PendingApprovalPage.tsx`
-  - **LLD ref**: Auth Endpoints — verify-email, resend-verification (LLD.md §5)
-  - **Done when**: Visiting `/verify-email?token=valid_token` shows success message; visiting with invalid token shows error + resend button; resend button calls `POST /auth/resend-verification` and shows confirmation toast; pending approval page renders with logout link
-  - **Depends on**: S1-003, S1-004
-
 ### Done ✅
 
 - [x] **[S1-001]** `Scaffold Vite + React + TypeScript project` · completed 2026-04-27
   - `package.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/vite-env.d.ts`, `src/index.css`, `src/test/setup.ts`
   - `npm run type-check` ✅ · `npm run lint` ✅ · `npm test -- --run` ✅ (0 tests, exit 0)
+
+- [x] **[S1-006]** `Build Email verification and Pending approval pages` · completed 2026-04-27
+  - `src/pages/VerifyEmailPage.tsx` — reads `?token=` param; calls `GET /auth/verify-email` on mount; success/error states; resend button → `POST /auth/resend-verification`; loading, sent, and failed resend states
+  - `src/pages/PendingApprovalPage.tsx` — finalized with `data-testid` attributes and logout button
+  - `src/pages/__tests__/VerifyEmailPage.test.tsx` — 7 tests: loading spinner, valid token success, 400 error state, missing token, resend success, resend failure, resend button disabled while in-flight
+  - `src/pages/__tests__/PendingApprovalPage.test.tsx` — 3 tests: renders heading, renders sign-out button, logout() called on click
+  - `type-check` ✅ · `lint` ✅ · `test --run` ✅ 45/45
+
+- [x] **[S1-005]** `Build Register and Login pages` · completed 2026-04-27
+  - `src/components/ui/Button.tsx` — variant (primary/secondary/ghost/danger), size (sm/md/lg), isLoading, fullWidth props
+  - `src/components/ui/Input.tsx` — label, error, aria-describedby wiring
+  - `src/components/auth/RegisterForm.tsx` — 5-field form; client-side validation; 201 success state; 409 CONFLICT + 5xx error handling
+  - `src/components/auth/LoginForm.tsx` — email/password form; 200 → login() + navigate; 403 ACCOUNT_PENDING → /pending-approval; 401 inline error
+  - `src/pages/LoginPage.tsx`, `src/pages/RegisterPage.tsx` — card-layout wrappers
+  - `src/lib/apiClient.ts` — added `!accessToken` guard to 401 interceptor (prevents login-failure 401s from triggering a spurious refresh)
+  - Tests: `LoginForm.test.tsx` (8 tests), `RegisterForm.test.tsx` (10 tests)
+  - `type-check` ✅ · `lint` ✅ · `test --run` ✅ 35/35
+
+- [x] **[S1-004]** `Set up React Router + protected route guard + AuthContext` · completed 2026-04-27
+  - `src/lib/jwt.ts` — `decodeJwtPayload()` (base64url decode, padding restore)
+  - `src/contexts/AuthContext.tsx` — `AuthProvider` (silent refresh on mount, login/logout), `useAuth` hook
+  - `src/router/ProtectedRoute.tsx` — spinner while loading; redirects to `/login` (unauthenticated) or `/pending-approval` (pending status)
+  - `src/router/index.tsx` — `AppRouter` with `BrowserRouter` + `AuthProvider`; 5 public routes + 3 protected under `ProtectedRoute`
+  - 8 placeholder pages created (LoginPage, RegisterPage, VerifyEmailPage, PendingApprovalPage, LibraryPage, AlbumsPage, AlbumDetailPage, PublicSharePage)
+  - `src/App.tsx` wired to `AppRouter`
+  - `src/router/__tests__/ProtectedRoute.test.tsx` — 5 tests; `src/contexts/__tests__/AuthContext.test.tsx` — 5 tests
+  - `type-check` ✅ · `lint` ✅ · `test --run` ✅ 17/17
+
+- [x] **[S1-003]** `Build API client with JWT auto-attach and refresh interceptor` · completed 2026-04-27
+  - `src/lib/authStore.ts` — Zustand store: `accessToken`, `user` (AuthUser with `sub/email/role/status`), `setAuth`, `setAccessToken`, `clearAuth`
+  - `src/lib/apiClient.ts` — axios instance (baseURL `/api/v1`, withCredentials); request interceptor adds Bearer token (skips /auth/refresh); 401 interceptor does refresh → retry with concurrent-request queue; `authCallbacks.onUnauthenticated` is overridable for router integration
+  - `src/lib/__tests__/apiClient.test.ts` — 7 tests: Bearer attached/absent, refresh skips token, 401→refresh→retry, refresh failure clears auth + calls onUnauthenticated, no infinite loop on /auth/refresh 401, concurrent 401s share one refresh
+  - `type-check` ✅ · `lint` ✅ · `test --run` ✅ 7/7
+
+- [x] **[S1-002]** `Set up design system (CSS variables, global styles, typography)` · completed 2026-04-27
+  - `src/styles/variables.css` — full token set: colours, spacing (4px base), type scale, radius, shadows, transitions, z-index, layout vars
+  - `src/styles/global.css` — box-sizing reset, body/typography baseline, focus rings, scrollbar, utility classes
+  - `src/styles/components.css` — buttons (primary/secondary/ghost/danger + size modifiers), inputs, cards, badges, divider, spinner, skeleton loader, alert strip, empty state
+  - `src/main.tsx` updated to import all three files
+  - `npm run type-check` ✅ · `npm run lint` ✅ · `npm test -- --run` ✅
 
 ---
 

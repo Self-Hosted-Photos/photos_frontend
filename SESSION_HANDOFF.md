@@ -11,35 +11,65 @@
 ## 🔄 CURRENT STATE
 > Overwritten each session. Do not manually edit.
 
-**Last Updated:** 2026-04-27  
-**Sprint:** Sprint 1 — NOT STARTED (backend fully tested; ready to scaffold)
+**Last Updated:** 2026-04-28  
+**Sprint:** Sprint 1 — ALL 6 TASKS COMPLETE ✅ — 45/45 tests passing  
+**Sprint 2:** NOT STARTED — 5 tasks remaining
 
 ---
 
 ### ⏭️ Resume Here
 
-**Next task:** `S1-001` — Scaffold Vite + React + TypeScript  
-**Hard dependency:** `photos_backend S1-001` AND `photos_backend S1-003` must be live before building auth pages (`S1-005`). The scaffold (`S1-001`) and design system (`S1-002`) can be done without the backend.
+**Sprint 1 is done.** All auth screens, routing, API client, and design system are complete and tested.
 
-**Scaffold steps for S1-001:**
-1. `npm create vite@latest . -- --template react-ts`
-2. Configure `vite.config.ts` with proxy: `/api/v1` → `http://localhost:8000`
-3. Set up `tsconfig.json` strict mode + `@/` path alias → `src/`
-4. Install: `axios`, `react-router-dom`, `zustand`, `eslint`, `prettier`, `vitest`, `@testing-library/react`
-5. Add scripts: `type-check`, `lint`, `test`
-6. Dev server port: `5173` (do not change — port reserved for user frontend)
+**Next task:** `S2-001` — Upload dropzone with drag-and-drop and progress tracking  
+**Depends on:** `photos_backend S2-003` (upload endpoint) must be live. Backend is complete and confirmed E2E tested — bring up the Docker stack with `docker compose up -d && alembic upgrade head`.
 
 ---
 
 ### ✅ Completed This Repo
 
-*No code written yet.*
+#### S1-001 — Vite + React + TypeScript Scaffold ✅
+- `package.json`, `vite.config.ts`, `tsconfig.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/vite-env.d.ts`, `src/test/setup.ts`
+- Vitest 2 (jsdom), `@testing-library/react`, `axios-mock-adapter`, `@/` path alias wired in Vite + TS
+- `type-check` ✅ · `lint` ✅ · `test --run` ✅
+
+#### S1-002 — Design System ✅
+- `src/styles/variables.css` — full token set: colours (dark neutral palette), spacing (4px base), type scale, radius, shadows, transitions, z-index
+- `src/styles/global.css` — box-sizing reset, body/typography baseline, focus rings, dark scrollbar, utility classes
+- `src/styles/components.css` — buttons (4 variants + size modifiers), inputs, cards, badges, divider, spinner, skeleton, alert strip, empty state
+- `src/main.tsx` imports all three CSS files
+
+#### S1-003 — API Client ✅ (7/7 tests)
+- `src/lib/authStore.ts` — Zustand store: `accessToken`, `user` (AuthUser: sub/email/role/status), `setAuth`, `setAccessToken`, `clearAuth`
+- `src/lib/apiClient.ts` — axios instance (`baseURL: '/api/v1'`, `withCredentials: true`); request interceptor attaches Bearer token (skips `/auth/refresh`); 401 interceptor: `!accessToken` guard (login-failure 401s don't trigger refresh), concurrent queue for simultaneous 401s, refresh → retry; `authCallbacks.onUnauthenticated` object for mutable export
+- `src/lib/__tests__/apiClient.test.ts` — 7 tests
+
+#### S1-004 — Router + AuthContext + ProtectedRoute ✅ (10/10 tests)
+- `src/lib/jwt.ts` — `decodeJwtPayload()` (base64url → base64 + padding, `atob` decode)
+- `src/contexts/AuthContext.tsx` — `AuthProvider`: silent session restore on mount, `login()`, `logout()`, wires `authCallbacks.onUnauthenticated` to `navigate('/login')`; `useAuth()` hook
+- `src/router/ProtectedRoute.tsx` — spinner while `isLoading`; redirects unauthenticated to `/login`; redirects `status=pending` to `/pending-approval`; renders `<Outlet />` for active users
+- `src/router/index.tsx` — `AppRouter` (BrowserRouter + AuthProvider); 5 public routes + 3 protected under ProtectedRoute; fallback `/` → `/library`
+- 8 placeholder pages created; `src/App.tsx` wired to `AppRouter`
+- `src/router/__tests__/ProtectedRoute.test.tsx` (5 tests) · `src/contexts/__tests__/AuthContext.test.tsx` (5 tests)
+
+#### S1-005 — Register + Login Pages ✅ (18/18 tests)
+- `src/components/ui/Button.tsx` — variant (primary/secondary/ghost/danger), size (sm/md/lg), isLoading, fullWidth; forwards all button HTML attributes
+- `src/components/ui/Input.tsx` — label, error, `aria-describedby` wiring, `role="alert"` error span
+- `src/components/auth/RegisterForm.tsx` — 5-field form; client-side validation (required, email format, emails match, password ≥8, passwords match); 201 → success state; 409 CONFLICT + 5xx error handling
+- `src/components/auth/LoginForm.tsx` — email/password; 200 → `login()` + navigate `/library`; 403 ACCOUNT_PENDING → `/pending-approval`; 401 inline error
+- `src/pages/LoginPage.tsx`, `src/pages/RegisterPage.tsx` — card-layout wrappers (max-w 400px / 440px)
+- `src/components/auth/__tests__/LoginForm.test.tsx` (8 tests) · `src/components/auth/__tests__/RegisterForm.test.tsx` (10 tests)
+
+#### S1-006 — VerifyEmail + PendingApproval Pages ✅ (10/10 tests)
+- `src/pages/VerifyEmailPage.tsx` — reads `?token=` via `useSearchParams`; calls `GET /auth/verify-email` on mount; success / error states; resend button → `POST /auth/resend-verification`; loading/sent/failed resend states
+- `src/pages/PendingApprovalPage.tsx` — finalized with `data-testid` attributes, logout button
+- `src/pages/__tests__/VerifyEmailPage.test.tsx` (7 tests) · `src/pages/__tests__/PendingApprovalPage.test.tsx` (3 tests)
 
 ---
 
 ### 🔄 In Progress
 
-*Nothing in progress.*
+*Nothing in progress. Sprint 1 fully complete.*
 
 ---
 
@@ -114,3 +144,4 @@ src/
 |---|---|---|---|---|
 | 1 | 2026-04-18 | Repo-level handoff template created. No code yet. | `SESSION_HANDOFF.md` (created) | S1-001 Vite scaffold (can start anytime; S1-005 needs backend auth first) |
 | 2 | 2026-04-27 | No frontend code changes. Backend E2E testing complete (89/89 tests + full Postman walkthrough). Backend is confirmed ready for frontend integration. | — | S1-001 Vite + React + TypeScript scaffold |
+| 3 | 2026-04-28 | Sprint 1 fully complete. S1-001 Vite scaffold, S1-002 design system, S1-003 API client (concurrent 401 queue, `!accessToken` guard, `authCallbacks` object), S1-004 Router+AuthContext+ProtectedRoute (silent session restore), S1-005 Register+Login pages (client-side validation, server error handling), S1-006 VerifyEmail+PendingApproval pages (resend flow). Fixed apiClient lint warning (eslint-disable for useAuth co-export). 45/45 tests, type-check ✅, lint ✅. | 30+ files created; TASKS.md updated | S2-001 Upload dropzone (needs Docker stack up + backend upload endpoint) |

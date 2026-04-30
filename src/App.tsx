@@ -1,10 +1,7 @@
-// Placeholder root component — replaced in S1-004 when React Router is wired up.
+import { AppRouter } from '@/router'
+
 function App() {
-  return (
-    <div>
-      <h1>Pixel Vault</h1>
-    </div>
-  )
+  return <AppRouter />
 }
 
 export default App
