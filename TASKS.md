@@ -62,37 +62,37 @@
 
 ## 🏃 Sprint 2 (Apr 28–May 4) — Full media library (upload, grid, timeline, albums, sharing) working end-to-end
 
-### Todo
+### Done ✅
 
-- [ ] **[S2-001]** `Build photo upload component with drag-and-drop and progress tracking` · `size: M` · `~8h`
+- [x] **[S2-001]** `Build photo upload component with drag-and-drop and progress tracking` · `size: M` · `~8h`
   - **What**: Create `UploadDropzone` component (drag-and-drop zone + click-to-browse). Accept JPEG, PNG, HEIC, GIF. For each file: display filename + size + progress bar. Use `XMLHttpRequest` (not fetch) so upload progress events fire. On success: add uploaded media to local state without full page reload. Support uploading multiple files simultaneously (max 10). Show success/error state per file. Create floating upload progress panel visible while uploads are in progress.
   - **Files**: `src/components/upload/UploadDropzone.tsx`, `src/components/upload/UploadProgress.tsx`, `src/components/upload/UploadProgressPanel.tsx`, `src/hooks/useUpload.ts`
   - **LLD ref**: Upload flow (LLD.md §7 Flow 1), Media Endpoints — POST /media/upload (LLD.md §5), QUOTA_EXCEEDED error code (LLD.md §5)
   - **Done when**: Dragging files onto dropzone shows accepted files; upload begins immediately; progress bars update in real time; 413 FILE_TOO_LARGE error shown per-file; 422 QUOTA_EXCEEDED shown as global banner; successfully uploaded photos appear in grid without refresh
   - **Depends on**: photos_backend S2-003 (upload endpoint live)
 
-- [ ] **[S2-002]** `Build media library grid with infinite scroll` · `size: M` · `~8h`
+- [x] **[S2-002]** `Build media library grid with infinite scroll` · `size: M` · `~8h`
   - **What**: Create `LibraryPage` as the main authenticated view. `MediaGrid` renders a responsive CSS grid of `MediaCard` components. Each `MediaCard` shows the thumbnail (`GET /media/{id}/thumbnail`) with a hover overlay (date, file name). Clicking a card opens `MediaDetailModal` (full-size via `GET /media/{id}/stream`, metadata, delete button). Implement infinite scroll using `IntersectionObserver` on a sentinel element at the bottom of the grid to fetch the next page. Show loading skeletons while fetching. Handle empty state ("No photos yet — upload your first photo").
   - **Files**: `src/pages/LibraryPage.tsx`, `src/components/media/MediaGrid.tsx`, `src/components/media/MediaCard.tsx`, `src/components/media/MediaDetailModal.tsx`, `src/hooks/useMedia.ts`
   - **LLD ref**: Media Endpoints — GET /media, GET /media/{id}/thumbnail, GET /media/{id}/stream (LLD.md §5)
   - **Done when**: Library page loads and renders thumbnails from API; scrolling to bottom loads next page automatically; clicking thumbnail opens full-size modal; skeleton placeholders shown while loading; deleting from modal removes card from grid without reload
   - **Depends on**: photos_backend S2-004 (media listing endpoints), S2-001
 
-- [ ] **[S2-003]** `Build timeline grouping view` · `size: S` · `~4h`
+- [x] **[S2-003]** `Build timeline grouping view` · `size: S` · `~4h`
   - **What**: Add a `TimelineView` toggle to the Library page (alongside the grid view). Timeline groups photos by month/year using `GET /media/timeline`. Renders each group with a sticky month/year header and a mini-grid of thumbnails below. Allow toggling between Grid and Timeline modes via a view-mode button in the Library header. Store view preference in `localStorage`.
   - **Files**: `src/components/media/TimelineView.tsx`, `src/hooks/useTimeline.ts`
   - **LLD ref**: Media Endpoints — GET /media/timeline (LLD.md §5), Media grid/timeline view (ARCHITECTURE.md §3.1)
   - **Done when**: Timeline toggle button visible on LibraryPage; switching to timeline shows month headers with photos grouped underneath; sticky headers stay visible while scrolling; switching back to grid works; selected view persists after page refresh
   - **Depends on**: S2-002
 
-- [ ] **[S2-004]** `Build Albums pages (list, detail, create)` · `size: S` · `~4h`
+- [x] **[S2-004]** `Build Albums pages (list, detail, create)` · `size: S` · `~4h`
   - **What**: `AlbumsPage` renders a grid of `AlbumCard` components (cover image or placeholder, title, media count). "New Album" button opens `CreateAlbumModal` (title + description fields). `AlbumDetailPage` (route `/album/:id`) shows the album's media in a grid with an "Add Photos" button (opens media picker modal to select from library) and a delete-from-album action per photo. Album deletion from the list page shows a confirmation dialog.
   - **Files**: `src/pages/AlbumsPage.tsx`, `src/pages/AlbumDetailPage.tsx`, `src/components/albums/AlbumCard.tsx`, `src/components/albums/CreateAlbumModal.tsx`, `src/components/albums/PhotoPickerModal.tsx`
   - **LLD ref**: Album Endpoints (LLD.md §5), Album Aggregate invariants (LLD.md §4)
   - **Done when**: Albums page lists all user albums; create modal submits successfully and new album appears; album detail shows correct photos; adding photo via picker calls `POST /albums/{id}/media`; removing photo calls `DELETE /albums/{id}/media/{media_id}`; delete album shows confirmation and removes from list
   - **Depends on**: photos_backend S2-005 (album endpoints), S2-002
 
-- [ ] **[S2-005]** `Build Share dialog and Public share view page` · `size: S` · `~4h`
+- [x] **[S2-005]** `Build Share dialog and Public share view page` · `size: S` · `~4h`
   - **What**: Add a Share button to `MediaDetailModal`. Clicking opens `ShareDialog` with two options: "Generate public link" (`share_type=public_link`, shows copy-to-clipboard field with generated URL) and "Share with user" (email search field → `POST /shares`). Create `PublicSharePage` at route `/share/:token` — unauthenticated route that calls `GET /public/{token}` and renders the shared media/album. Show expired-link error state. Add share management to user settings (list active shares, revoke).
   - **Files**: `src/components/sharing/ShareDialog.tsx`, `src/pages/PublicSharePage.tsx`, `src/hooks/useSharing.ts`
   - **LLD ref**: Share Endpoints (LLD.md §5), Public Share Flow (LLD.md §7 Flow 2), sharing UI (ARCHITECTURE.md §3.1)

@@ -11,137 +11,129 @@
 ## 🔄 CURRENT STATE
 > Overwritten each session. Do not manually edit.
 
-**Last Updated:** 2026-04-28  
-**Sprint:** Sprint 1 — ALL 6 TASKS COMPLETE ✅ — 45/45 tests passing  
-**Sprint 2:** NOT STARTED — 5 tasks remaining
+**Last Updated:** 2026-05-01  
+**Sprint:** Sprint 2 — ALL 5 TASKS COMPLETE ✅ — 91/91 tests passing  
+**Post-sprint bugfix applied:** StrictMode spinner-stuck bug in `AuthContext` (see below)
 
 ---
 
 ### ⏭️ Resume Here
 
-**Sprint 1 is done.** All auth screens, routing, API client, and design system are complete and tested.
+Sprint 2 is complete and the post-sprint auth bug is fixed. The app loads correctly in the browser.  
+The next milestone is **`photos_admin_ui`** (9 tasks: Sprint 1 scaffold + Sprint 2 admin flows).  
+All backend endpoints are live; no backend changes needed for admin UI.
 
-**Next task:** `S2-001` — Upload dropzone with drag-and-drop and progress tracking  
-**Depends on:** `photos_backend S2-003` (upload endpoint) must be live. Backend is complete and confirmed E2E tested — bring up the Docker stack with `docker compose up -d && alembic upgrade head`.
+```
+cd photos_infra && docker compose up -d
+cd photos_frontend && npm run dev
+```
 
----
-
-### ✅ Completed This Repo
-
-#### S1-001 — Vite + React + TypeScript Scaffold ✅
-- `package.json`, `vite.config.ts`, `tsconfig.json`, `eslint.config.js`, `.prettierrc`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/vite-env.d.ts`, `src/test/setup.ts`
-- Vitest 2 (jsdom), `@testing-library/react`, `axios-mock-adapter`, `@/` path alias wired in Vite + TS
-- `type-check` ✅ · `lint` ✅ · `test --run` ✅
-
-#### S1-002 — Design System ✅
-- `src/styles/variables.css` — full token set: colours (dark neutral palette), spacing (4px base), type scale, radius, shadows, transitions, z-index
-- `src/styles/global.css` — box-sizing reset, body/typography baseline, focus rings, dark scrollbar, utility classes
-- `src/styles/components.css` — buttons (4 variants + size modifiers), inputs, cards, badges, divider, spinner, skeleton, alert strip, empty state
-- `src/main.tsx` imports all three CSS files
-
-#### S1-003 — API Client ✅ (7/7 tests)
-- `src/lib/authStore.ts` — Zustand store: `accessToken`, `user` (AuthUser: sub/email/role/status), `setAuth`, `setAccessToken`, `clearAuth`
-- `src/lib/apiClient.ts` — axios instance (`baseURL: '/api/v1'`, `withCredentials: true`); request interceptor attaches Bearer token (skips `/auth/refresh`); 401 interceptor: `!accessToken` guard (login-failure 401s don't trigger refresh), concurrent queue for simultaneous 401s, refresh → retry; `authCallbacks.onUnauthenticated` object for mutable export
-- `src/lib/__tests__/apiClient.test.ts` — 7 tests
-
-#### S1-004 — Router + AuthContext + ProtectedRoute ✅ (10/10 tests)
-- `src/lib/jwt.ts` — `decodeJwtPayload()` (base64url → base64 + padding, `atob` decode)
-- `src/contexts/AuthContext.tsx` — `AuthProvider`: silent session restore on mount, `login()`, `logout()`, wires `authCallbacks.onUnauthenticated` to `navigate('/login')`; `useAuth()` hook
-- `src/router/ProtectedRoute.tsx` — spinner while `isLoading`; redirects unauthenticated to `/login`; redirects `status=pending` to `/pending-approval`; renders `<Outlet />` for active users
-- `src/router/index.tsx` — `AppRouter` (BrowserRouter + AuthProvider); 5 public routes + 3 protected under ProtectedRoute; fallback `/` → `/library`
-- 8 placeholder pages created; `src/App.tsx` wired to `AppRouter`
-- `src/router/__tests__/ProtectedRoute.test.tsx` (5 tests) · `src/contexts/__tests__/AuthContext.test.tsx` (5 tests)
-
-#### S1-005 — Register + Login Pages ✅ (18/18 tests)
-- `src/components/ui/Button.tsx` — variant (primary/secondary/ghost/danger), size (sm/md/lg), isLoading, fullWidth; forwards all button HTML attributes
-- `src/components/ui/Input.tsx` — label, error, `aria-describedby` wiring, `role="alert"` error span
-- `src/components/auth/RegisterForm.tsx` — 5-field form; client-side validation (required, email format, emails match, password ≥8, passwords match); 201 → success state; 409 CONFLICT + 5xx error handling
-- `src/components/auth/LoginForm.tsx` — email/password; 200 → `login()` + navigate `/library`; 403 ACCOUNT_PENDING → `/pending-approval`; 401 inline error
-- `src/pages/LoginPage.tsx`, `src/pages/RegisterPage.tsx` — card-layout wrappers (max-w 400px / 440px)
-- `src/components/auth/__tests__/LoginForm.test.tsx` (8 tests) · `src/components/auth/__tests__/RegisterForm.test.tsx` (10 tests)
-
-#### S1-006 — VerifyEmail + PendingApproval Pages ✅ (10/10 tests)
-- `src/pages/VerifyEmailPage.tsx` — reads `?token=` via `useSearchParams`; calls `GET /auth/verify-email` on mount; success / error states; resend button → `POST /auth/resend-verification`; loading/sent/failed resend states
-- `src/pages/PendingApprovalPage.tsx` — finalized with `data-testid` attributes, logout button
-- `src/pages/__tests__/VerifyEmailPage.test.tsx` (7 tests) · `src/pages/__tests__/PendingApprovalPage.test.tsx` (3 tests)
+Then manually verify (backend migration 0003 must be applied):
+1. Login → land on `/library` with header nav
+2. Drag JPEG onto dropzone → progress bar animates → photo appears in grid
+3. Click thumbnail → modal with full image + metadata
+4. Toggle Timeline → month headers + grouped photos
+5. Navigate to Albums → create album → add photo via picker
+6. In media modal → Share → copy public link → open in incognito → metadata shown
+7. Revoking shares works
 
 ---
 
-### 🔄 In Progress
+## 🐛 Post-Sprint Bugfix — 2026-05-01
 
-*Nothing in progress. Sprint 1 fully complete.*
+### StrictMode spinner stuck on `/library` (and all protected routes)
+
+**File:** `src/contexts/AuthContext.tsx`  
+**Symptom:** Full-screen black spinner on `/library`; drag-and-drop did nothing because `LibraryPage` never rendered.  
+**Root cause:** React `StrictMode` fires effects twice in development (mount → cleanup → remount). The first `useEffect` (which wires `authCallbacks.onUnauthenticated`) had a cleanup that set a shared `mounted` ref to `false`. When the second `useEffect` (`restoreSession`) ran on remount, `mounted.current` was already `false`, so `if (mounted.current) setIsLoading(false)` never executed — spinner permanently stuck.  
+**Fix:** Replaced the shared `mounted` ref with a local `let cancelled = false` variable scoped per effect invocation. Each effect run owns its own flag; cleanup only cancels that specific run. Removed the now-unused `useRef` import.  
+**Tests:** 91/91 still passing after fix.
 
 ---
 
-### ⚠️ Frontend-Specific Decisions
+## ✅ Sprint 2 — Completed Tasks
 
-| Decision | Detail |
+### S2-001 — Upload Dropzone
+- `src/hooks/useUpload.ts` — XHR upload, file queue, quota error
+- `src/components/upload/UploadDropzone.tsx` — drag-and-drop + click-to-browse
+- `src/components/upload/UploadProgressPanel.tsx` — fixed bottom-right panel
+- `src/components/upload/__tests__/UploadDropzone.test.tsx` — 12 tests
+
+### S2-002 — Media Library Grid
+- `src/hooks/useMedia.ts` — IntersectionObserver infinite scroll, delete, prepend
+- `src/components/media/MediaCard.tsx` — authenticated thumbnail (blob URL)
+- `src/components/media/MediaGrid.tsx` — CSS grid + skeletons + sentinel
+- `src/components/media/MediaDetailModal.tsx` — full-size stream + metadata + delete + share
+- `src/pages/LibraryPage.tsx` — wires all S2-001–003 components + view toggle
+
+### S2-003 — Timeline View
+- `src/hooks/useTimeline.ts` — GET /media/timeline
+- `src/components/media/TimelineView.tsx` — sticky month headers + MediaCard mini-grid
+- `src/components/media/__tests__/TimelineView.test.tsx` — 7 tests
+
+### S2-004 — Albums
+- `src/hooks/useAlbums.ts` — list, create, delete
+- `src/hooks/useAlbumDetail.ts` — single album, addMedia, removeMedia
+- `src/components/albums/AlbumCard.tsx` — title + count + delete confirm
+- `src/components/albums/CreateAlbumModal.tsx` — title + description form
+- `src/components/albums/PhotoPickerModal.tsx` — multi-select from library
+- `src/pages/AlbumsPage.tsx` — album grid + create modal
+- `src/pages/AlbumDetailPage.tsx` — album detail + add/remove photos + delete album
+
+### S2-005 — Sharing
+- `src/hooks/useSharing.ts` — createPublicShare, createUserShare, revokeShare
+- `src/lib/publicClient.ts` — separate axios instance (no auth interceptors)
+- `src/components/sharing/ShareDialog.tsx` — two-tab modal (public link + user share)
+- `src/pages/PublicSharePage.tsx` — unauthenticated public share view
+
+### Shared Foundation (written this sprint)
+- `src/lib/types.ts` — all domain types
+- `src/lib/format.ts` — formatBytes, formatDate, formatMonthYear
+- `src/hooks/useLocalStorage.ts` — persistent view mode toggle
+- `src/components/ui/Modal.tsx` — createPortal modal
+- `src/components/layout/AppLayout.tsx` + `Header.tsx` — authenticated layout shell
+- `src/router/index.tsx` — updated with AppLayout layout route
+- `src/styles/layout.css` + `src/styles/components.css` — all Sprint 2 CSS
+- `src/test/setup.ts` — global stubs for URL.createObjectURL, IntersectionObserver, Clipboard
+
+---
+
+## 📊 Test Summary
+
+| File | Tests |
 |---|---|
-| State management | Zustand for auth store + any global state. No Redux. |
-| API calls | ALL network calls go through `src/lib/apiClient.ts` — never raw fetch/axios in components |
-| Token storage | Access token in Zustand store (memory). Refresh token in httpOnly cookie (backend sets it). |
-| 401 handling | `apiClient` intercepts 401 → calls `/auth/refresh` → retries original request. If refresh fails → logout + redirect `/login` |
-| Dev CORS | Use Vite proxy. Never set CORS headers manually in frontend. |
-| Port | User frontend: `5173`. Admin panel: `5174`. Never swap these. |
-| Design system | CSS variables in `src/styles/variables.css`. No inline `style={{}}` for static values. Dark neutral palette (photo library feel). |
+| `src/lib/__tests__/apiClient.test.ts` | 7 |
+| `src/contexts/__tests__/AuthContext.test.tsx` | 5 |
+| `src/router/__tests__/ProtectedRoute.test.tsx` | 5 |
+| `src/components/auth/__tests__/LoginForm.test.tsx` | 8 |
+| `src/components/auth/__tests__/RegisterForm.test.tsx` | 10 |
+| `src/components/upload/__tests__/UploadDropzone.test.tsx` | 12 |
+| `src/components/media/__tests__/TimelineView.test.tsx` | 7 |
+| `src/pages/__tests__/PendingApprovalPage.test.tsx` | 3 |
+| `src/pages/__tests__/VerifyEmailPage.test.tsx` | 7 |
+| `src/pages/__tests__/LibraryPage.test.tsx` | 9 |
+| `src/pages/__tests__/AlbumsPage.test.tsx` | 10 |
+| `src/pages/__tests__/PublicSharePage.test.tsx` | 8 |
+| **Total** | **91** |
 
 ---
 
-### 🚧 Frontend Gotchas
+## ⚠️ Known Limitations (MVP Accepted)
 
-- **httpOnly cookie cross-origin**: Refresh token cookie is httpOnly. It will NOT work cross-origin. Must use Vite proxy (`/api/v1` → backend) so cookie appears same-origin. Set this up on Day 1, test login before building anything else on top of it.
-- **HEIC files**: `accept="image/jpeg,image/png,image/heic,image/gif"` in the upload input. Browser can't preview HEIC natively — show filename only, no preview thumbnail until backend generates one.
-- **IntersectionObserver for infinite scroll**: Use a sentinel `<div>` at the bottom of the grid, not scroll event listeners. Much better perf.
-- **XHR not fetch for uploads**: Use `XMLHttpRequest` for media uploads (not `fetch`) — only XHR fires real `onprogress` upload events.
+| Item | Decision |
+|---|---|
+| No album cover images | `Album` type has no `items[]`; cover fetch would require N+1 requests. Placeholder icon used. |
+| User share accepts UUID directly | No user-search endpoint for regular users. Input label: "Recipient User ID". |
+| No image preview on public share page | `/media/{id}/stream` requires auth; unauthenticated visitors see metadata only. |
+| `IntersectionObserver` not tested in jsdom | jsdom stubs the observer; actual trigger-on-scroll is a browser-only behavior. |
 
 ---
 
-### 🗂️ Frontend Directory Structure (target layout)
+## 🔧 Commands
 
+```bash
+npm run dev          # Start dev server on :5173
+npm run type-check   # 0 errors
+npm run lint         # 0 warnings
+npm run test:run     # 91 passed
 ```
-src/
-  lib/
-    apiClient.ts         ← axios wrapper with JWT + refresh interceptor
-    authStore.ts         ← Zustand store for access token + user
-  router/
-    index.tsx            ← all routes
-    ProtectedRoute.tsx   ← redirects unauthenticated users
-  contexts/
-    AuthContext.tsx      ← user, login(), logout(), isLoading
-  pages/
-    LoginPage.tsx
-    RegisterPage.tsx
-    VerifyEmailPage.tsx
-    PendingApprovalPage.tsx
-    LibraryPage.tsx      ← main authenticated view
-    AlbumsPage.tsx
-    AlbumDetailPage.tsx
-    PublicSharePage.tsx
-  components/
-    ui/                  ← Input, Button, Modal, Toast
-    auth/                ← LoginForm, RegisterForm
-    media/               ← MediaGrid, MediaCard, MediaDetailModal
-    upload/              ← UploadDropzone, UploadProgress
-    albums/              ← AlbumCard, CreateAlbumModal
-    sharing/             ← ShareDialog
-    layout/              ← AppLayout, Header
-  hooks/
-    useMedia.ts
-    useUpload.ts
-    useTimeline.ts
-    useSharing.ts
-  styles/
-    variables.css        ← design tokens
-    global.css           ← resets + base
-    components.css       ← shared component styles
-```
-
----
-
-## 📋 SESSION LOG
-
-| # | Date | Summary | Files Modified | Next Up |
-|---|---|---|---|---|
-| 1 | 2026-04-18 | Repo-level handoff template created. No code yet. | `SESSION_HANDOFF.md` (created) | S1-001 Vite scaffold (can start anytime; S1-005 needs backend auth first) |
-| 2 | 2026-04-27 | No frontend code changes. Backend E2E testing complete (89/89 tests + full Postman walkthrough). Backend is confirmed ready for frontend integration. | — | S1-001 Vite + React + TypeScript scaffold |
-| 3 | 2026-04-28 | Sprint 1 fully complete. S1-001 Vite scaffold, S1-002 design system, S1-003 API client (concurrent 401 queue, `!accessToken` guard, `authCallbacks` object), S1-004 Router+AuthContext+ProtectedRoute (silent session restore), S1-005 Register+Login pages (client-side validation, server error handling), S1-006 VerifyEmail+PendingApproval pages (resend flow). Fixed apiClient lint warning (eslint-disable for useAuth co-export). 45/45 tests, type-check ✅, lint ✅. | 30+ files created; TASKS.md updated | S2-001 Upload dropzone (needs Docker stack up + backend upload endpoint) |
