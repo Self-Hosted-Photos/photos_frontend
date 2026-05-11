@@ -1,0 +1,150 @@
+name: Deploy — Frontend
+
+# Runs on push to main. Builds the React app, deploys it to a timestamped
+# release directory on the server, atomically swaps the symlink, and reloads
+# nginx. Rolls back to the previous release on health check failure.
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Build and deploy frontend
+    runs-on: ubuntu-latest
+    environment: production
+
+    env:
+      CF_SERVICE_TOKEN_CLIENT_ID: ${{ secrets.CF_SERVICE_TOKEN_CLIENT_ID }}
+      CF_SERVICE_TOKEN_CLIENT_SECRET: ${{ secrets.CF_SERVICE_TOKEN_CLIENT_SECRET }}
+      SERVER_USER_GITHUB: ${{ secrets.SERVER_USER_GITHUB }}
+      SSH_PRIVATE_KEY: ${{ secrets.HOME_SERVER_GITHUB_USER_SSH_PVTKEY }}
+      DEPLOY_DIR: ${{ secrets.PIXELVAULT_DEPLOY_DIR }}
+      NGINX_PORT: ${{ secrets.PIXELVAULT_NGINX_PORT }}
+      CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+      CF_CACHE_PURGE_API_TOKEN: ${{ secrets.CF_CACHE_PURGE_API_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── Build ─────────────────────────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # ── Install cloudflared ───────────────────────────────────────────────
+      - name: Install cloudflared
+        run: |
+          curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg \
+            | sudo gpg --dearmor -o /usr/share/keyrings/cloudflare-main.gpg
+          echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared $(lsb_release -cs) main" \
+            | sudo tee /etc/apt/sources.list.d/cloudflared.list
+          sudo apt-get update -qq && sudo apt-get install -y cloudflared
+
+      # ── Configure SSH via Cloudflare Access tunnel ───────────────────────
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          cat > ~/.ssh/config <<EOF
+          Host home-server
+            HostName bot.aadityakasbekar.com
+            User ${SERVER_USER_GITHUB}
+            IdentityFile ~/.ssh/id_ed25519
+            StrictHostKeyChecking no
+            UserKnownHostsFile /dev/null
+            ProxyCommand cloudflared access ssh --hostname %h --service-token-id ${CF_SERVICE_TOKEN_CLIENT_ID} --service-token-secret ${CF_SERVICE_TOKEN_CLIENT_SECRET}
+          EOF
+
+      - name: Verify SSH connection
+        run: ssh home-server "echo 'Connection OK'"
+
+      # ── Save current release for rollback ────────────────────────────────
+      - name: Save current release
+        id: save_current
+        run: |
+          PREV=$(ssh home-server "readlink '${DEPLOY_DIR}/frontend/current' 2>/dev/null || echo ''")
+          echo "prev=$PREV" >> $GITHUB_OUTPUT
+          echo "Previous release: ${PREV:-none}"
+
+      # ── Deploy new release ────────────────────────────────────────────────
+      - name: Create release directory and upload
+        id: upload
+        run: |
+          TIMESTAMP="$(TZ='America/Los_Angeles' date +'%Y-%m-%d_%H-%M-%S_PST')"
+          RELEASE_DIR="${DEPLOY_DIR}/frontend/releases/${TIMESTAMP}_${{ github.sha }}"
+          echo "release_dir=$RELEASE_DIR" >> $GITHUB_OUTPUT
+          echo "Deploying to: $RELEASE_DIR"
+
+          ssh home-server "mkdir -p '${RELEASE_DIR}'"
+          rsync -az --delete dist/ "home-server:${RELEASE_DIR}/"
+
+      # ── Atomic symlink swap ───────────────────────────────────────────────
+      - name: Activate release
+        id: activate
+        run: |
+          ssh home-server "ln -sfn '${{ steps.upload.outputs.release_dir }}' '${DEPLOY_DIR}/frontend/current'"
+
+      # ── Reload nginx ──────────────────────────────────────────────────────
+      - name: Reload nginx
+        id: reload_nginx
+        run: |
+          ssh home-server "sudo systemctl reload nginx"
+          sleep 3
+
+      # ── Health check ──────────────────────────────────────────────────────
+      - name: Health check
+        id: health
+        run: |
+          HTTP=$(ssh home-server "curl -o /dev/null -sw '%{http_code}' http://127.0.0.1:${NGINX_PORT}/")
+          if [ "$HTTP" != "200" ]; then
+            echo "ERROR: frontend returned HTTP $HTTP (expected 200)"
+            exit 1
+          fi
+          echo "Frontend healthy (HTTP $HTTP)"
+
+      # ── Purge Cloudflare cache ────────────────────────────────────────────
+      - name: Purge Cloudflare cache
+        run: |
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/purge_cache" \
+            -H "Authorization: Bearer ${CF_CACHE_PURGE_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}')
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "WARNING: Cloudflare cache purge returned HTTP ${HTTP_STATUS} — deploy still succeeded"
+          else
+            echo "Cloudflare cache purged"
+          fi
+
+      # ── Clean up old releases (keep last 5) ──────────────────────────────
+      - name: Prune old releases
+        run: |
+          ssh home-server "
+            cd '${DEPLOY_DIR}/frontend/releases'
+            ls -t | tail -n +6 | xargs -r rm -rf
+            echo \"Releases retained: \$(ls | wc -l)\"
+          "
+
+      # ── Rollback on failure ───────────────────────────────────────────────
+      - name: Rollback
+        if: failure() && steps.activate.outcome == 'success' && steps.save_current.outputs.prev != ''
+        run: |
+          echo "==> Health check failed — rolling back to ${{ steps.save_current.outputs.prev }}"
+          ssh home-server "
+            ln -sfn '${{ steps.save_current.outputs.prev }}' '${DEPLOY_DIR}/frontend/current'
+            sudo systemctl reload nginx
+            echo 'Rollback complete'
+          "

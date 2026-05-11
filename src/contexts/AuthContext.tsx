@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiClient, authCallbacks } from '@/lib/apiClient'
 import { decodeJwtPayload } from '@/lib/jwt'
@@ -34,35 +34,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { user, setAuth, clearAuth } = useAuthStore()
   const [isLoading, setIsLoading] = useState(true)
   const navigate = useNavigate()
-  // Prevent the cleanup from running on a stale effect after unmount
-  const mounted = useRef(true)
 
   // Wire the router-aware redirect into the apiClient so 401 failures
   // use React Router instead of a hard window.location reload.
   useEffect(() => {
     authCallbacks.onUnauthenticated = () => navigate('/login', { replace: true })
-    return () => {
-      mounted.current = false
-    }
   }, [navigate])
 
   // On mount: silently restore the session using the httpOnly refresh cookie.
   // If the cookie is absent or expired the request returns 401 and we leave
   // the user unauthenticated — ProtectedRoute will redirect them to /login.
+  //
+  // Uses a local `cancelled` flag (not a shared ref) so React Strict Mode's
+  // double-invoke in development cannot prevent setIsLoading(false) from firing.
   useEffect(() => {
+    let cancelled = false
     async function restoreSession() {
       try {
         const { data } = await apiClient.post<{ access_token: string }>('/auth/refresh', null)
-        if (!mounted.current) return
+        if (cancelled) return
         const decoded = decodeJwtPayload(data.access_token)
         setAuth(data.access_token, decoded)
       } catch {
         // No valid session — user must log in explicitly.
       } finally {
-        if (mounted.current) setIsLoading(false)
+        if (!cancelled) setIsLoading(false)
       }
     }
     restoreSession()
+    return () => { cancelled = true }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const login = useCallback(
