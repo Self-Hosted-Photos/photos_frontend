@@ -69,7 +69,7 @@ jobs:
           EOF
 
       - name: Verify SSH connection
-        run: ssh -vvv home-server "echo 'Connection OK'"
+        run: ssh -vvv home-server "echo 'SSH Connection OK'"
 
       # ── Save current release for rollback ────────────────────────────────
       - name: Save current release
