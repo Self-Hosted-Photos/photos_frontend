@@ -40,6 +40,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # ── Dependency vulnerability scan — npm audit (SEC-014) ──────────────────
+      # --audit-level=high: only fails on high/critical CVEs.
+      # Ignores moderate/low to reduce false positives on dev-only transitive deps.
+      - name: Dependency audit (npm audit)
+        run: npm audit --audit-level=high
+
       # ── Lint — ESLint ────────────────────────────────────────────────────────
       - name: Lint (ESLint)
         run: npm run lint
