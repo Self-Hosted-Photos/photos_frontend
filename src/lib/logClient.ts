@@ -39,15 +39,7 @@ export function sendLog(
     Authorization: `Bearer ${token}`,
   }
 
-  // sendBeacon survives page unload; fall back to fetch for unsupported browsers.
-  if (navigator.sendBeacon) {
-    const blob = new Blob([body], { type: 'application/json' })
-    // sendBeacon cannot set custom headers — fall back to fetch when auth is required.
-    // (sendBeacon is kept only for unload scenarios where fetch may be cancelled.)
-    fetch('/api/v1/client-logs', { method: 'POST', headers, body, keepalive: true }).catch(
-      () => {},
-    )
-  } else {
-    fetch('/api/v1/client-logs', { method: 'POST', headers, body }).catch(() => {})
-  }
+  // keepalive:true lets the request survive page unload, same benefit as sendBeacon
+  // but without the restriction on custom headers (needed for Authorization).
+  fetch('/api/v1/client-logs', { method: 'POST', headers, body, keepalive: true }).catch(() => {})
 }
