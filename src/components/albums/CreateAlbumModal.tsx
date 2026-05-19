@@ -81,6 +81,7 @@ export function CreateAlbumModal({ isOpen, onClose, onCreate }: CreateAlbumModal
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
+              maxLength={500}
               placeholder="Add a description…"
               data-testid="album-description-input"
             />

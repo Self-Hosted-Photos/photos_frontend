@@ -1,3 +1,8 @@
+# ── Local-only files (planning, handoff docs) ────────────────────────────────
+# Not build artifacts — session notes, sprint tracking.
+# Delete from GitHub manually if previously committed.
+_local/
+
 # ── Build output ──────────────────────────────────────────────────────────────
 dist/
 

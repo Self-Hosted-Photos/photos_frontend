@@ -1,6 +1,7 @@
 import axios from 'axios'
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { useAuthStore } from './authStore'
+import { sendLog } from './logClient'
 
 // ── Axios instance ────────────────────────────────────────────────────────────
 // All app code imports from this file — never use raw axios in components.
@@ -63,6 +64,17 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
+
+    // Log non-401 errors (4xx/5xx) to CloudWatch via the client-log endpoint.
+    // 401s are excluded — they trigger the refresh flow below, not an error event.
+    const status = error.response?.status
+    if (status && status !== 401) {
+      sendLog('error', `API ${error.config?.method?.toUpperCase()} ${error.config?.url} failed`, 'apiClient', undefined, {
+        status,
+        url: error.config?.url,
+        method: error.config?.method,
+      })
+    }
 
     if (
       error.response?.status !== 401 ||
